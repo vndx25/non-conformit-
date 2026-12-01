@@ -6,193 +6,280 @@
 <title>Suivi NC – Ferraillage</title>
 <style>
 :root{
-  --bg:#f4f6f9; --card:#ffffff; --ink:#1e293b; --muted:#64748b; --line:#e2e8f0;
-  --blue:#2563eb; --blue-dark:#1e40af; --red:#dc2626; --green:#16a34a; --orange:#ea580c;
+  --bg:#eef2f7; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --accent:#4f46e5; --accent2:#7c3aed; --red:#e11d48; --amber:#d97706; --green:#059669;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
-body{font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg); color:var(--ink); font-size:14px;}
-header{background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:16px 24px;}
-header h1{font-size:20px; font-weight:600;}
-header .sub{opacity:.85; font-size:12px; margin-top:2px;}
-.kpis{display:flex; flex-wrap:wrap; gap:12px; padding:16px 24px 0;}
-.kpi{flex:1; min-width:150px; background:var(--card); border-radius:10px; padding:12px 16px; box-shadow:0 1px 3px rgba(0,0,0,.08); border-left:4px solid var(--blue);}
-.kpi .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);}
-.kpi .val{font-size:22px; font-weight:700; margin-top:2px;}
-.kpi.red{border-left-color:var(--red);} .kpi.red .val{color:var(--red);}
-.kpi.green{border-left-color:var(--green);} .kpi.green .val{color:var(--green);}
-nav{display:flex; gap:6px; padding:16px 24px 0; flex-wrap:wrap;}
-nav button{border:1px solid var(--line); background:var(--card); padding:9px 18px; border-radius:8px 8px 0 0; cursor:pointer; font-size:14px; font-weight:600; color:var(--muted); border-bottom:none;}
-nav button.active{background:var(--blue); color:#fff; border-color:var(--blue);}
-main{padding:0 24px 40px;}
-.panel{background:var(--card); border-radius:0 10px 10px 10px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:20px; display:none;}
-.panel.active{display:block;}
-h2{font-size:15px; margin-bottom:14px; color:var(--blue-dark);}
-form .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px;}
-.field label{display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin-bottom:4px;}
-.field input,.field select,.field textarea{width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:#fff;}
-.field input:focus,.field select:focus{outline:2px solid var(--blue); border-color:var(--blue);}
+html{scroll-behavior:smooth;}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); font-size:14.5px; line-height:1.45;}
+.wrap{max-width:1280px; margin:0 auto; padding:0 20px 60px;}
+
+/* ===== Header ===== */
+.topbar{background:linear-gradient(120deg,#312e81 0%,#4f46e5 55%,#7c3aed 100%); color:#fff; padding:26px 20px 64px; text-align:left;}
+.topbar .inner{max-width:1280px; margin:0 auto; padding:0 20px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px;}
+.topbar h1{font-size:24px; font-weight:800; letter-spacing:-.3px; display:flex; align-items:center; gap:10px;}
+.topbar .logo{background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3); width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px;}
+.topbar .sub{opacity:.85; font-size:13px; margin-top:4px; font-weight:500;}
+.today{background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); padding:8px 16px; border-radius:99px; font-size:13px; font-weight:600;}
+
+/* ===== KPIs ===== */
+.kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:14px; margin:-40px 0 22px;}
+.kpi{background:var(--card); border-radius:16px; padding:16px 18px; box-shadow:0 8px 24px -6px rgba(15,23,42,.12); border:1px solid rgba(226,232,240,.8); position:relative; overflow:hidden;}
+.kpi::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--accent);}
+.kpi .ico{position:absolute; right:14px; top:12px; font-size:20px; opacity:.9;}
+.kpi .lbl{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);}
+.kpi .val{font-size:26px; font-weight:800; margin-top:3px; font-variant-numeric:tabular-nums; letter-spacing:-.5px;}
+.kpi .hint{font-size:11.5px; color:var(--muted); margin-top:1px;}
+.kpi.red::before{background:var(--red);} .kpi.red .val{color:var(--red);}
+.kpi.green::before{background:var(--green);} .kpi.green .val{color:var(--green);}
+.kpi.amber::before{background:var(--amber);} .kpi.amber .val{color:var(--amber);}
+
+/* ===== Tabs ===== */
+.tabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;}
+.tabs button{display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--card); color:var(--muted); padding:11px 20px; border-radius:12px; cursor:pointer; font-size:14px; font-weight:700; box-shadow:0 1px 2px rgba(15,23,42,.05); transition:all .15s;}
+.tabs button:hover{border-color:#c7d2fe; color:var(--accent);}
+.tabs button.active{background:linear-gradient(120deg,var(--accent),var(--accent2)); color:#fff; border-color:transparent; box-shadow:0 6px 16px -4px rgba(79,70,229,.45);}
+
+/* ===== Panels & cards ===== */
+.panel{display:none;}
+.panel.active{display:block; animation:fadein .18s ease;}
+@keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+.card{background:var(--card); border-radius:16px; box-shadow:0 8px 24px -6px rgba(15,23,42,.10); border:1px solid rgba(226,232,240,.8); padding:22px;}
+.card h2{font-size:16px; font-weight:800; letter-spacing:-.2px; margin-bottom:4px; display:flex; align-items:center; gap:8px;}
+.card .lead{color:var(--muted); font-size:13px; margin-bottom:18px;}
+
+/* ===== Form ===== */
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px;}
+.field label{display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:5px;}
+.field label .req{color:var(--red);}
+.field input,.field select{width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; font-size:14.5px; background:#fff; color:var(--ink); transition:border .15s, box-shadow .15s;}
+.field input:focus,.field select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,70,229,.15);}
 .field.wide{grid-column:1/-1;}
-.btn{background:var(--blue); color:#fff; border:none; padding:12px 28px; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer; margin-top:14px;}
-.btn:hover{background:var(--blue-dark);}
-.btn.small{padding:6px 12px; font-size:12px; margin-top:0;}
-.btn.ghost{background:#fff; color:var(--blue); border:1px solid var(--blue);}
-.btn.danger{background:#fff; color:var(--red); border:1px solid var(--red);}
-.toolbar{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; align-items:end;}
-.toolbar .field{min-width:130px;}
-.toolbar .field input,.toolbar .field select{padding:7px;}
-.tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:8px;}
-table{width:100%; border-collapse:collapse; font-size:13px; white-space:nowrap;}
-th{background:#f1f5f9; padding:9px 10px; text-align:left; cursor:pointer; user-select:none; position:sticky; top:0; font-size:12px; color:var(--blue-dark); border-bottom:2px solid var(--line);}
-th:hover{background:#e2e8f0;}
-th .arrow{font-size:10px;}
-td{padding:7px 10px; border-bottom:1px solid var(--line);}
-tr:hover td{background:#f8fafc;}
+.field input[type=date],.field input[type=number]{font-variant-numeric:tabular-nums;}
+.formfoot{display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px dashed var(--line);}
+.btn{background:linear-gradient(120deg,var(--accent),var(--accent2)); color:#fff; border:none; padding:13px 30px; border-radius:12px; font-size:15px; font-weight:800; cursor:pointer; box-shadow:0 6px 16px -4px rgba(79,70,229,.45); transition:transform .1s, filter .15s;}
+.btn:hover{filter:brightness(1.08);} .btn:active{transform:scale(.98);}
+.btn kbd{background:rgba(255,255,255,.22); border-radius:6px; padding:1px 7px; font-size:12px; font-family:inherit; margin-left:6px;}
+.btn.ghost{background:#fff; color:var(--accent); border:1.5px solid #c7d2fe; box-shadow:none;}
+.btn.ghost:hover{background:#eef2ff;}
+.btn.danger{background:#fff; color:var(--red); border:1.5px solid #fecdd3; box-shadow:none;}
+.btn.danger:hover{background:#fff1f2;}
+.btn.small{padding:8px 14px; font-size:13px; border-radius:9px;}
+.chip{display:inline-flex; align-items:center; gap:6px; background:#eef2ff; color:var(--accent); border:1px solid #c7d2fe; font-weight:700; font-size:13px; padding:7px 14px; border-radius:99px;}
+.chip b{font-variant-numeric:tabular-nums;}
+
+/* ===== Toolbar / filters ===== */
+.toolbar{display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin-bottom:16px;}
+.toolbar .field{min-width:135px; flex:0 1 auto;}
+.toolbar .field input,.toolbar .field select{padding:9px 11px; font-size:13.5px;}
+.toolbar .grow{flex:1 1 220px;}
+
+/* ===== Tables ===== */
+.tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:14px; background:#fff;}
+table{width:100%; border-collapse:collapse; font-size:13.5px; white-space:nowrap;}
+thead th{background:#f8fafc; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; font-weight:700; padding:11px 12px; text-align:left; cursor:pointer; user-select:none; border-bottom:2px solid var(--line); position:sticky; top:0; z-index:2;}
+thead th:hover{color:var(--accent); background:#eef2ff;}
+thead th .arrow{font-size:9px; margin-left:3px;}
+tbody td{padding:9px 12px; border-bottom:1px solid #f1f5f9; font-variant-numeric:tabular-nums;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:#f5f7ff;}
 tr.clickable{cursor:pointer;}
-tr.selected td{background:#dbeafe !important;}
+tfoot td{padding:12px; font-weight:800; background:#f8fafc; border-top:2px solid var(--line); font-variant-numeric:tabular-nums;}
 .num{text-align:right;}
-.ratio-bar{display:inline-block; height:10px; border-radius:5px; background:var(--red); vertical-align:middle; margin-left:6px;}
-.badge{display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700;}
-.badge.NC{background:#fee2e2; color:var(--red);}
-.badge.RPC{background:#ffedd5; color:var(--orange);}
-.badge.CM{background:#dbeafe; color:var(--blue);}
-.badge.F{background:#dcfce7; color:var(--green);}
-.badge.RF{background:#fef9c3; color:#a16207;}
+.ref{font-weight:700; color:var(--accent);}
+.reflink{font-weight:700; color:var(--accent); text-decoration:none; border-bottom:1px dotted #c7d2fe;}
+.badge{display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:99px; font-size:11.5px; font-weight:700;}
+.badge::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor;}
+.badge.NC{background:#ffe4e6; color:#be123c;}
+.badge.RPC{background:#ffedd5; color:#c2410c;}
+.badge.CM{background:#e0e7ff; color:#4338ca;}
+.badge.F{background:#ffe4e6; color:#be123c;}
+.badge.RF{background:#fef3c7; color:#b45309;}
 .badge.AD{background:#e0e7ff; color:#4338ca;}
-.badge.ALERTE{background:var(--red); color:#fff;}
+.badge.ALERTE{background:#e11d48; color:#fff;}
+.badge.ALERTE::before{background:#fff;}
+.taux{font-weight:800; font-variant-numeric:tabular-nums;}
+.taux.hi{color:var(--red);} .taux.mid{color:var(--amber);} .taux.lo{color:var(--green);}
+.bar{display:inline-block; vertical-align:middle; height:8px; border-radius:4px; margin-left:10px; background:linear-gradient(90deg,#fda4af,#e11d48); min-width:3px;}
+.bar.mid{background:linear-gradient(90deg,#fcd34d,#d97706);} .bar.lo{background:linear-gradient(90deg,#6ee7b7,#059669);}
+.detail{white-space:normal; min-width:230px; color:#334155;}
 .muted{color:var(--muted);}
-.toast{position:fixed; bottom:24px; right:24px; background:#052e16; color:#bbf7d0; padding:14px 22px; border-radius:10px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; z-index:50; font-weight:600;}
-.actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;}
+
+/* ===== Charts ===== */
+.charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-top:18px;}
+.chart h3{font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:12px;}
+.hbar{display:grid; grid-template-columns:minmax(140px,220px) 1fr 52px; gap:10px; align-items:center; margin-bottom:7px; font-size:12.5px;}
+.hbar .name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155;}
+.hbar .track{background:#f1f5f9; border-radius:6px; height:16px; overflow:hidden;}
+.hbar .fill{height:100%; border-radius:6px; background:linear-gradient(90deg,#818cf8,#4f46e5); min-width:4px;}
+.hbar .n{text-align:right; font-weight:700; font-variant-numeric:tabular-nums; color:#334155;}
+
+/* ===== Legend / help ===== */
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin:10px 2px 0;}
+.legend b{color:var(--ink);}
 details.help{margin-top:16px; font-size:13px; color:var(--muted);}
-details.help summary{cursor:pointer; font-weight:600; color:var(--blue);}
-@media print{ nav,form,.actions,.toolbar button{display:none!important;} }
+details.help summary{cursor:pointer; font-weight:700; color:var(--accent); font-size:13.5px;}
+details.help p{margin-top:8px; line-height:1.6;}
+.empty{padding:34px; text-align:center; color:var(--muted); font-size:14px;}
+
+footer{margin-top:34px; text-align:center; color:var(--muted); font-size:12px;}
+.toast{position:fixed; bottom:26px; right:26px; background:#052e16; color:#a7f3d0; padding:15px 24px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.28); display:none; z-index:50; font-weight:700; font-size:14.5px; animation:fadein .2s ease;}
+@media (max-width:640px){ .kpis{margin-top:-30px;} .topbar{padding-bottom:56px;} }
+@media print{ .tabs,.formfoot,.toolbar button,footer{display:none!important;} .card{box-shadow:none;} }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>⚙️ Suivi des non-conformités – Ferraillage</h1>
-  <div class="sub">Saisie rapide · Taux de rebut par référence OF · Données enregistrées dans ce navigateur</div>
+<header class="topbar">
+  <div class="inner">
+    <div>
+      <h1><span class="logo">⚙️</span> Suivi NC — Ferraillage</h1>
+      <div class="sub">Non-conformités de l'atelier · Taux de rebut par référence OF</div>
+    </div>
+    <div class="today" id="todayBadge"></div>
+  </div>
 </header>
 
-<div class="kpis">
-  <div class="kpi"><div class="lbl">Défauts enregistrés</div><div class="val" id="kNb">0</div></div>
-  <div class="kpi"><div class="lbl">Qté ferraillée</div><div class="val" id="kFerr">0</div></div>
-  <div class="kpi"><div class="lbl">Qté produite</div><div class="val" id="kProd">0</div></div>
-  <div class="kpi red"><div class="lbl">Taux de rebut global</div><div class="val" id="kTaux">0 %</div></div>
-  <div class="kpi"><div class="lbl">Litiges actifs</div><div class="val" id="kLit">0</div></div>
-</div>
+<div class="wrap">
 
-<nav>
-  <button data-tab="saisie" class="active">➕ Saisie rapide</button>
-  <button data-tab="registre">📋 Registre des défauts</button>
-  <button data-tab="synthese">📊 Taux de rebut par Réf. OF</button>
-  <button data-tab="options">💾 Sauvegarde / Options</button>
-</nav>
+  <div class="kpis">
+    <div class="kpi"><span class="ico">🧾</span><div class="lbl">Défauts enregistrés</div><div class="val" id="kNb">0</div><div class="hint">depuis le 01/01/2026</div></div>
+    <div class="kpi"><span class="ico">🔩</span><div class="lbl">Qté ferraillée</div><div class="val" id="kFerr">0</div><div class="hint">pièces mises au rebut</div></div>
+    <div class="kpi"><span class="ico">📦</span><div class="lbl">Qté produite</div><div class="val" id="kProd">0</div><div class="hint">pièces contrôlées</div></div>
+    <div class="kpi red"><span class="ico">📉</span><div class="lbl">Taux de rebut global</div><div class="val" id="kTaux">0 %</div><div class="hint">ferraillées / produites</div></div>
+    <div class="kpi amber"><span class="ico">⚠️</span><div class="lbl">Litiges actifs</div><div class="val" id="kLit">0</div><div class="hint">dossiers ALERTE</div></div>
+  </div>
 
-<main>
+  <nav class="tabs">
+    <button data-tab="saisie" class="active">➕ Saisie rapide</button>
+    <button data-tab="registre">📋 Registre des défauts</button>
+    <button data-tab="synthese">📊 Taux de rebut par OF</button>
+    <button data-tab="options">💾 Sauvegarde</button>
+  </nav>
 
-<!-- ============ SAISIE ============ -->
-<section class="panel active" id="panel-saisie">
-  <h2>Nouveau défaut</h2>
-  <form id="formSaisie" autocomplete="off">
-    <div class="grid">
-      <div class="field"><label>Date *</label><input type="date" id="fDate" required></div>
-      <div class="field"><label>Fournisseur</label><input list="dlFourn" id="fFourn" placeholder="F1003700…"><datalist id="dlFourn"></datalist></div>
-      <div class="field"><label>Référence produit (OF) *</label><input list="dlRef" id="fRef" placeholder="04880493A…" required><datalist id="dlRef"></datalist></div>
-      <div class="field"><label>N° de lot</label><input id="fLot" placeholder="8562…"></div>
-      <div class="field"><label>Quantité ferraillée *</label><input type="number" id="fQFerr" min="0" step="1" required></div>
-      <div class="field"><label>Quantité produite *</label><input type="number" id="fQProd" min="0" step="1" required></div>
-      <div class="field"><label>Catégorie</label><select id="fCat"></select></div>
-      <div class="field"><label>État</label><select id="fEtat"></select></div>
-      <div class="field"><label>Qui</label><input list="dlQui" id="fQui"><datalist id="dlQui"></datalist></div>
-      <div class="field"><label>Note de débit</label><select id="fNdd"><option value="NON">NON</option><option value="OUI">OUI</option></select></div>
-      <div class="field"><label>Litige</label><select id="fLit"><option value="">—</option><option value="ALERTE">ALERTE</option></select></div>
-      <div class="field"><label>Coût pièce (€)</label><input type="number" id="fCout" min="0" step="0.01"></div>
-      <div class="field wide"><label>Motif du ferraillage</label><input list="dlDet" id="fDet" placeholder="Soudure NC…"><datalist id="dlDet"></datalist></div>
+  <!-- ============ SAISIE ============ -->
+  <section class="panel active" id="panel-saisie">
+    <div class="card">
+      <h2>➕ Nouveau défaut</h2>
+      <p class="lead">Date, fournisseur, catégorie et état sont mémorisés d'une saisie à l'autre — pour un nouveau défaut, il ne reste que la référence et les quantités à compléter. Taper la référence remplit le fournisseur automatiquement.</p>
+      <form id="formSaisie" autocomplete="off">
+        <div class="grid">
+          <div class="field"><label>Date <span class="req">*</span></label><input type="date" id="fDate" required></div>
+          <div class="field"><label>Fournisseur</label><input list="dlFourn" id="fFourn" placeholder="F1003700…"><datalist id="dlFourn"></datalist></div>
+          <div class="field"><label>Référence produit (OF) <span class="req">*</span></label><input list="dlRef" id="fRef" placeholder="04880493A…" required><datalist id="dlRef"></datalist></div>
+          <div class="field"><label>N° de lot (OF)</label><input id="fLot" placeholder="8562…"></div>
+          <div class="field"><label>Quantité ferraillée <span class="req">*</span></label><input type="number" id="fQFerr" min="0" step="1" required></div>
+          <div class="field"><label>Quantité produite <span class="req">*</span></label><input type="number" id="fQProd" min="0" step="1" required></div>
+          <div class="field"><label>Catégorie</label><select id="fCat"></select></div>
+          <div class="field"><label>État</label><select id="fEtat"></select></div>
+          <div class="field"><label>Qui</label><input list="dlQui" id="fQui"><datalist id="dlQui"></datalist></div>
+          <div class="field"><label>Note de débit</label><select id="fNdd"><option value="NON">NON</option><option value="OUI">OUI</option></select></div>
+          <div class="field"><label>Litige</label><select id="fLit"><option value="">—</option><option value="ALERTE">ALERTE</option></select></div>
+          <div class="field"><label>Coût pièce (€)</label><input type="number" id="fCout" min="0" step="0.01"></div>
+          <div class="field wide"><label>Motif du ferraillage</label><input list="dlDet" id="fDet" placeholder="Soudure NC, Soupapes NC…"><datalist id="dlDet"></datalist></div>
+        </div>
+        <div class="formfoot">
+          <button class="btn" type="submit">✔ Ajouter le défaut<kbd>Entrée</kbd></button>
+          <span class="chip" id="ratioChip" style="display:none;">Ratio de la ligne : <b id="ratioVal"></b></span>
+          <span class="muted" style="font-size:12.5px;">Codes état : <b>F</b> Ferraillage · <b>RF</b> Retour fournisseur · <b>AD</b> Attente décision</span>
+        </div>
+      </form>
     </div>
-    <button class="btn" type="submit">✔ Ajouter le défaut &nbsp;(Entrée)</button>
-    <span class="muted" id="ratioPreview" style="margin-left:14px;"></span>
-  </form>
-  <details class="help">
-    <summary>Astuce saisie rapide</summary>
-    <p>Les champs Date, Fournisseur, Catégorie et État sont conservés d'une saisie à l'autre : après « Ajouter », seul le changement de référence / quantités / motif est nécessaire. Taper la référence remplit automatiquement le fournisseur. Les listes se complètent automatiquement avec les valeurs déjà utilisées.<br><b>Codes état :</b> F = Ferraillage · RF = Retour fournisseur · AD = Attente décision.</p>
-  </details>
-</section>
+  </section>
 
-<!-- ============ REGISTRE ============ -->
-<section class="panel" id="panel-registre">
-  <h2>Registre des défauts <span class="muted" id="regCount"></span></h2>
-  <div class="toolbar">
-    <div class="field"><label>Recherche</label><input id="qSearch" placeholder="réf, lot, motif…"></div>
-    <div class="field"><label>Réf. OF</label><select id="qRef"><option value="">Toutes</option></select></div>
-    <div class="field"><label>Fournisseur</label><select id="qFourn"><option value="">Tous</option></select></div>
-    <div class="field"><label>Catégorie</label><select id="qCat"><option value="">Toutes</option></select></div>
-    <div class="field"><label>Du</label><input type="date" id="qFrom"></div>
-    <div class="field"><label>Au</label><input type="date" id="qTo"></div>
-    <button class="btn small ghost" id="btnReset">Réinitialiser</button>
-    <button class="btn small ghost" id="btnCsv">⬇ Export CSV (Excel)</button>
-  </div>
-  <div class="tablewrap">
-    <table id="tblReg">
-      <thead><tr>
-        <th data-s="date">Date <span class="arrow"></span></th>
-        <th data-s="fournisseur">Fournisseur <span class="arrow"></span></th>
-        <th data-s="ref">Réf. OF <span class="arrow"></span></th>
-        <th data-s="lot">N° lot <span class="arrow"></span></th>
-        <th data-s="qFerr" class="num">Qté ferr. <span class="arrow"></span></th>
-        <th data-s="qProd" class="num">Qté prod. <span class="arrow"></span></th>
-        <th data-s="categorie">Cat. <span class="arrow"></span></th>
-        <th data-s="etat">État <span class="arrow"></span></th>
-        <th data-s="litige">Litige <span class="arrow"></span></th>
-        <th data-s="noteDebit">N. débit <span class="arrow"></span></th>
-        <th data-s="detail">Motif du ferraillage <span class="arrow"></span></th>
-        <th></th>
-      </tr></thead>
-      <tbody id="tbReg"></tbody>
-    </table>
-  </div>
-</section>
+  <!-- ============ REGISTRE ============ -->
+  <section class="panel" id="panel-registre">
+    <div class="card">
+      <h2>📋 Registre des défauts <span class="chip" id="regCount">0</span></h2>
+      <p class="lead">Cliquez sur un en-tête de colonne pour trier. Filtrez par référence OF, fournisseur, catégorie ou période.</p>
+      <div class="toolbar">
+        <div class="field grow"><label>Recherche libre</label><input id="qSearch" placeholder="réf, n° de lot, motif, opérateur…"></div>
+        <div class="field"><label>Réf. OF</label><select id="qRef"><option value="">Toutes</option></select></div>
+        <div class="field"><label>Fournisseur</label><select id="qFourn"><option value="">Tous</option></select></div>
+        <div class="field"><label>Catégorie</label><select id="qCat"><option value="">Toutes</option></select></div>
+        <div class="field"><label>Du</label><input type="date" id="qFrom"></div>
+        <div class="field"><label>Au</label><input type="date" id="qTo"></div>
+        <button class="btn small ghost" id="btnReset">Réinitialiser</button>
+        <button class="btn small ghost" id="btnCsv">⬇ Export CSV</button>
+      </div>
+      <div class="tablewrap">
+        <table id="tblReg">
+          <thead><tr>
+            <th data-s="date">Date <span class="arrow"></span></th>
+            <th data-s="fournisseur">Fournisseur <span class="arrow"></span></th>
+            <th data-s="tauxRef" class="num" title="Taux de rebut de la référence produit (Σ ferraillée ÷ Σ produite sur tout l'historique)">Taux réf. <span class="arrow"></span></th>
+            <th data-s="ref">Réf. OF <span class="arrow"></span></th>
+            <th data-s="lot">N° lot <span class="arrow"></span></th>
+            <th data-s="qFerr" class="num">Qté ferr. <span class="arrow"></span></th>
+            <th data-s="qProd" class="num">Qté prod. <span class="arrow"></span></th>
+            <th data-s="categorie">Catégorie <span class="arrow"></span></th>
+            <th data-s="etat">État <span class="arrow"></span></th>
+            <th data-s="litige">Litige <span class="arrow"></span></th>
+            <th data-s="noteDebit">N. débit <span class="arrow"></span></th>
+            <th data-s="detail">Motif du ferraillage <span class="arrow"></span></th>
+            <th></th>
+          </tr></thead>
+          <tbody id="tbReg"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-<!-- ============ SYNTHESE ============ -->
-<section class="panel" id="panel-synthese">
-  <h2>Taux de rebut <span class="muted">— cliquez sur un en-tête pour trier, sur une ligne pour voir les défauts</span></h2>
-  <div class="toolbar">
-    <div class="field"><label>Regrouper par</label><select id="synGroup"><option value="ref">Référence produit (OF)</option><option value="lot">N° lot (OF)</option></select></div>
-  </div>
-  <div class="tablewrap">
-    <table id="tblSyn">
-      <thead><tr>
-        <th data-s="ref">Réf. OF <span class="arrow"></span></th>
-        <th data-s="fournisseurs">Fournisseur(s) <span class="arrow"></span></th>
-        <th data-s="nb" class="num">Nb défauts <span class="arrow"></span></th>
-        <th data-s="qFerr" class="num">Qté ferraillée <span class="arrow"></span></th>
-        <th data-s="qProd" class="num">Qté produite <span class="arrow"></span></th>
-        <th data-s="taux" class="num">Taux de rebut <span class="arrow"></span></th>
-      </tr></thead>
-      <tbody id="tbSyn"></tbody>
-      <tfoot id="tfSyn"></tfoot>
-    </table>
-  </div>
-</section>
+  <!-- ============ SYNTHESE ============ -->
+  <section class="panel" id="panel-synthese">
+    <div class="card">
+      <h2>📊 Taux de rebut</h2>
+      <p class="lead">Taux = quantités ferraillées ÷ quantités produites. Cliquez sur un en-tête pour trier, sur une ligne pour voir les défauts correspondants dans le registre.</p>
+      <div class="toolbar">
+        <div class="field"><label>Regrouper par</label><select id="synGroup"><option value="ref">Référence produit (OF)</option><option value="lot">N° lot (OF)</option></select></div>
+      </div>
+      <div class="tablewrap">
+        <table id="tblSyn">
+          <thead><tr>
+            <th data-s="ref">Réf. produit (OF) <span class="arrow"></span></th>
+            <th data-s="fournisseurs">Fournisseur(s) <span class="arrow"></span></th>
+            <th data-s="nb" class="num">Nb défauts <span class="arrow"></span></th>
+            <th data-s="qFerr" class="num">Qté ferraillée <span class="arrow"></span></th>
+            <th data-s="qProd" class="num">Qté produite <span class="arrow"></span></th>
+            <th data-s="taux" class="num">Taux de rebut <span class="arrow"></span></th>
+          </tr></thead>
+          <tbody id="tbSyn"></tbody>
+          <tfoot id="tfSyn"></tfoot>
+        </table>
+      </div>
+      <div class="legend">
+        <span><span class="taux hi">■</span> ≥ 5 %</span>
+        <span><span class="taux mid">■</span> 1 – 5 %</span>
+        <span><span class="taux lo">■</span> &lt; 1 %</span>
+      </div>
+      <div class="charts">
+        <div class="chart"><h3>Top 10 des motifs</h3><div id="chartMotifs"></div></div>
+        <div class="chart"><h3>Top 10 des références (taux le plus élevé)</h3><div id="chartRefs"></div></div>
+      </div>
+    </div>
+  </section>
 
-<!-- ============ OPTIONS ============ -->
-<section class="panel" id="panel-options">
-  <h2>Sauvegarde et options</h2>
-  <p>Les données sont enregistrées automatiquement dans ce navigateur (localStorage). Faites une sauvegarde fichier régulièrement.</p>
-  <div class="actions">
-    <button class="btn small ghost" id="btnExportJson">⬇ Sauvegarde (fichier .json)</button>
-    <button class="btn small ghost" id="btnImportJson">⬆ Restaurer un fichier .json</button>
-    <button class="btn small ghost" id="btnCsv2">⬇ Export CSV (Excel)</button>
-    <button class="btn small danger" id="btnResetAll">🗑 Effacer tout (recharger les données 2026 d'origine)</button>
-  </div>
-  <input type="file" id="fileJson" accept=".json" style="display:none">
-  <details class="help">
-    <summary>Comment déplacer l'outil sur un autre poste ?</summary>
-    <p>1. « Sauvegarde (.json) » sur le poste actuel · 2. Ouvrez ce même fichier HTML sur l'autre poste · 3. « Restaurer (.json) ». Pour un partage entre plusieurs postes, hébergez le fichier sur le réseau de l'atelier (le stockage navigateur reste local à chaque poste : utilisez alors import/export pour synchroniser).</p>
-  </details>
-</section>
+  <!-- ============ OPTIONS ============ -->
+  <section class="panel" id="panel-options">
+    <div class="card">
+      <h2>💾 Sauvegarde et options</h2>
+      <p class="lead">Les données sont enregistrées automatiquement dans ce navigateur (localStorage). Faites une sauvegarde fichier régulièrement, et utilisez import/export pour passer d'un poste à l'autre.</p>
+      <div class="formfoot" style="border-top:none; padding-top:0;">
+        <button class="btn ghost" id="btnExportJson">⬇ Sauvegarde (.json)</button>
+        <button class="btn ghost" id="btnImportJson">⬆ Restaurer (.json)</button>
+        <button class="btn ghost" id="btnCsv2">⬇ Export CSV (Excel)</button>
+        <button class="btn danger" id="btnResetAll">🗑 Effacer tout (recharger 2026)</button>
+      </div>
+      <input type="file" id="fileJson" accept=".json" style="display:none">
+      <details class="help">
+        <summary>Comment utiliser l'outil sur plusieurs postes ?</summary>
+        <p>1. « Sauvegarde (.json) » sur le poste actuel · 2. Ouvrez ce même fichier HTML sur l'autre poste · 3. « Restaurer (.json) ». Pour un accès partagé par toute l'équipe, hébergez le fichier sur le réseau de l'atelier ou activez GitHub Pages — chaque poste garde alors ses données locales, synchronisées par export/import.</p>
+      </details>
+    </div>
+  </section>
 
-</main>
+  <footer>Suivi NC — Ferraillage · données locales au navigateur, pensez à sauvegarder 💾</footer>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -212,18 +299,21 @@ function load(){
 function save(){ localStorage.setItem(STORE, JSON.stringify(data)); }
 function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function fmt(n){ return Number(n||0).toLocaleString("fr-FR"); }
+function pct(n,d){ return Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:d??2, maximumFractionDigits:d??2}); }
+function tauxClass(t){ return t>=5 ? "hi" : (t>=1 ? "mid" : "lo"); }
 function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); }
 
 /* ---------- listes auto-complétées ---------- */
 function refreshLists(){
   const uniq = k => [...new Set(data.map(r=>r[k]).filter(v=>v))].sort();
-  const fill = (id, arr, keep) => { const el=document.getElementById(id); const cur=keep?el.value:""; el.innerHTML=arr.map(v=>`<option value="${esc(v)}">`).join(""); if(cur) el.value=cur; };
-  fill("dlFourn", uniq("fournisseur"), true);
-  fill("dlRef", uniq("ref"), true);
-  fill("dlDet", uniq("detail"), true);
-  fill("dlQui", [...new Set([...uniq("qui"),"FCVA","DECT"])], true);
+  const fill = (id, arr) => { document.getElementById(id).innerHTML = arr.map(v=>`<option value="${esc(v)}">`).join(""); };
+  fill("dlFourn", uniq("fournisseur"));
+  fill("dlRef", uniq("ref"));
+  fill("dlDet", uniq("detail"));
+  fill("dlQui", [...new Set([...uniq("qui"),"FCVA","DECT"])]);
   const sel = (id, pairs, cur) => { const el=document.getElementById(id); el.innerHTML=pairs.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join(""); if(cur) el.value=cur; };
-  sel("fCat", CATS.map(c=>[c,c]), "NC"); sel("fEtat", Object.entries(ETATS).map(([c,l])=>[c, c+" — "+l]), "F");
+  sel("fCat", CATS.map(c=>[c,c]), "NC");
+  sel("fEtat", Object.entries(ETATS).map(([c,l])=>[c, c+" — "+l]), "F");
   const opts = (id, arr) => { const el=document.getElementById(id); const c=el.value; el.innerHTML=`<option value="">${el.options[0]?el.options[0].text:"Toutes"}</option>`+arr.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(""); el.value=c; };
   opts("qRef", uniq("ref")); opts("qFourn", uniq("fournisseur")); opts("qCat", CATS);
 }
@@ -234,7 +324,7 @@ function renderKpis(){
   document.getElementById("kNb").textContent = fmt(data.length);
   document.getElementById("kFerr").textContent = fmt(qf);
   document.getElementById("kProd").textContent = fmt(qp);
-  document.getElementById("kTaux").textContent = (qp? (qf/qp*100):0).toLocaleString("fr-FR",{maximumFractionDigits:2})+" %";
+  document.getElementById("kTaux").textContent = pct(qp? qf/qp*100 : 0)+" %";
   document.getElementById("kLit").textContent = fmt(data.filter(r=>r.litige).length);
 }
 
@@ -242,10 +332,18 @@ function renderKpis(){
 const F = id => document.getElementById(id);
 function updateRatioPreview(){
   const qf=+F("fQFerr").value||0, qp=+F("fQProd").value||0;
-  F("ratioPreview").textContent = (qf&&qp) ? `Ratio de cette ligne : ${(qf/qp*100).toLocaleString("fr-FR",{maximumFractionDigits:3})} %` : "";
+  const ok = qf>0 && qp>0;
+  F("ratioChip").style.display = ok ? "inline-flex" : "none";
+  if(ok) F("ratioVal").textContent = pct(qf/qp*100, 3)+" %";
 }
 F("fQFerr").addEventListener("input", updateRatioPreview);
 F("fQProd").addEventListener("input", updateRatioPreview);
+F("fRef").addEventListener("change", ()=>{
+  const ref=F("fRef").value.trim();
+  if(!ref || F("fFourn").value.trim()) return;
+  const prev=[...data].reverse().find(d=>d.ref===ref && d.fournisseur);
+  if(prev) F("fFourn").value=prev.fournisseur;
+});
 
 F("formSaisie").addEventListener("submit", e=>{
   e.preventDefault();
@@ -267,16 +365,9 @@ F("formSaisie").addEventListener("submit", e=>{
   };
   data.push(rec); save(); refreshLists(); renderAll();
   F("fRef").value=""; F("fLot").value=""; F("fQFerr").value=""; F("fQProd").value="";
-  F("fDet").value=""; F("fCout").value=""; F("fLit").value=""; F("ratioPreview").textContent="";
+  F("fDet").value=""; F("fCout").value=""; F("fLit").value=""; updateRatioPreview();
   F("fRef").focus();
   toast("✔ Défault ajouté : "+rec.ref);
-});
-
-F("fRef").addEventListener("change", ()=>{
-  const ref=F("fRef").value.trim();
-  if(!ref || F("fFourn").value.trim()) return;
-  const prev=[...data].reverse().find(d=>d.ref===ref && d.fournisseur);
-  if(prev) F("fFourn").value=prev.fournisseur;
 });
 
 /* ---------- REGISTRE ---------- */
@@ -293,27 +384,46 @@ function filtered(){
     return true;
   });
 }
+function tauxParRef(){
+  const m = new Map();
+  for(const d of data){
+    if(!d.ref) continue;
+    if(!m.has(d.ref)) m.set(d.ref,{qFerr:0,qProd:0});
+    const s=m.get(d.ref); s.qFerr += +d.qFerr||0; s.qProd += +d.qProd||0;
+  }
+  for(const s of m.values()) s.taux = s.qProd ? s.qFerr/s.qProd*100 : 0;
+  return m;
+}
 function renderReg(){
+  const tauxRef = tauxParRef();
   const rows = filtered().sort((a,b)=>{
-    const k=regSort.key, va=a[k]??"", vb=b[k]??"";
+    const k=regSort.key;
+    if(k==="tauxRef"){
+      const va=(tauxRef.get(a.ref)||{}).taux??-1, vb=(tauxRef.get(b.ref)||{}).taux??-1;
+      return (va-vb)*regSort.dir;
+    }
+    const va=a[k]??"", vb=b[k]??"";
     const cmp = (typeof va==="number"&&typeof vb==="number") ? va-vb : String(va).localeCompare(String(vb),"fr");
     return cmp*regSort.dir;
   });
-  document.getElementById("regCount").textContent = `(${rows.length} ligne${rows.length>1?"s":""})`;
-  document.getElementById("tbReg").innerHTML = rows.map(d=>`<tr>
+  document.getElementById("regCount").textContent = rows.length+" ligne"+(rows.length>1?"s":"");
+  document.getElementById("tbReg").innerHTML = rows.length ? rows.map(d=>{
+    const t=(tauxRef.get(d.ref)||{}).taux;
+    return `<tr>
     <td>${d.date?d.date.split("-").reverse().join("/"):""}</td>
     <td>${esc(d.fournisseur)}</td>
-    <td><b>${esc(d.ref)}</b></td>
+    <td class="num" title="Taux de rebut de la référence ${esc(d.ref)}">${t==null?"<span class='muted'>—</span>":`<span class="taux ${tauxClass(t)}">${pct(t)} %</span><span class="bar ${tauxClass(t)}" style="width:${Math.max(3,t/25*60)}px"></span>`}</td>
+    <td class="ref">${esc(d.ref)}</td>
     <td>${esc(d.lot)}</td>
     <td class="num">${fmt(d.qFerr)}</td>
     <td class="num">${fmt(d.qProd)}</td>
     <td><span class="badge ${esc(d.categorie)}">${esc(d.categorie)}</span></td>
     <td><span class="badge ${esc(d.etat)}" title="${esc(ETATS[d.etat])||""}">${esc(ETATS[d.etat]||d.etat)}</span></td>
-    <td>${d.litige?`<span class="badge ALERTE">ALERTE</span>`:""}</td>
+    <td>${d.litige?`<span class="badge ALERTE">ALERTE</span>`:"<span class='muted'>—</span>"}</td>
     <td>${esc(d.noteDebit)}</td>
-    <td style="white-space:normal; min-width:220px;">${esc(d.detail)}</td>
+    <td class="detail">${esc(d.detail)}</td>
     <td><button class="btn small danger" onclick="delRow('${d.id}')">✕</button></td>
-  </tr>`).join("");
+  </tr>`;}).join("") : `<tr><td colspan="13"><div class="empty">Aucun défaut ne correspond aux filtres.</div></td></tr>`;
   document.querySelectorAll("#tblReg th[data-s]").forEach(th=>{
     th.querySelector(".arrow").textContent = th.dataset.s===regSort.key ? (regSort.dir<0?"▼":"▲") : "";
   });
@@ -342,7 +452,7 @@ function synthese(){
     if(d.fournisseur) s.fournisseurs.add(d.fournisseur);
     s.nb++; s.qFerr += +d.qFerr||0; s.qProd += +d.qProd||0;
   }
-  let arr=[...m.values()];
+  const arr=[...m.values()];
   for(const s of arr) s.taux = s.qProd ? s.qFerr/s.qProd*100 : 0;
   arr.sort((a,b)=>{ const k=synSort.key, va=a[k], vb=b[k];
     const cmp=(typeof va==="number"&&typeof vb==="number")? va-vb : String(va).localeCompare(String(vb),"fr");
@@ -352,25 +462,38 @@ function synthese(){
 function renderSyn(){
   const arr = synthese();
   const maxTaux = Math.max(...arr.map(s=>s.taux), 0.0001);
-  const thRef = document.querySelector('#tblSyn th[data-s="ref"]');
-  thRef.childNodes[0].nodeValue = (F("synGroup").value==="lot" ? "N° lot (OF) " : "Réf. produit (OF) ");
+  document.querySelector('#tblSyn th[data-s="ref"]').childNodes[0].nodeValue = (F("synGroup").value==="lot" ? "N° lot (OF) " : "Réf. produit (OF) ");
   document.getElementById("tbSyn").innerHTML = arr.map(s=>`<tr class="clickable" onclick="voirGroupe('${esc(s.grp)}','${esc(s.ref)}')">
-    <td><b>${esc(s.ref)}</b></td>
+    <td class="ref">${esc(s.ref)}</td>
     <td>${esc([...s.fournisseurs].join(", "))}</td>
     <td class="num">${fmt(s.nb)}</td>
     <td class="num">${fmt(s.qFerr)}</td>
     <td class="num">${fmt(s.qProd)}</td>
-    <td class="num"><b>${s.taux.toLocaleString("fr-FR",{maximumFractionDigits:2})} %</b><span class="ratio-bar" style="width:${Math.max(2, s.taux/maxTaux*120)}px"></span></td>
+    <td class="num"><span class="taux ${tauxClass(s.taux)}">${pct(s.taux)} %</span><span class="bar ${tauxClass(s.taux)}" style="width:${Math.max(3, s.taux/maxTaux*110)}px"></span></td>
   </tr>`).join("");
   const tqf=arr.reduce((s,x)=>s+x.qFerr,0), tqp=arr.reduce((s,x)=>s+x.qProd,0);
   const un = F("synGroup").value==="lot" ? "lot(s)" : "réf.";
-  document.getElementById("tfSyn").innerHTML = `<tr style="font-weight:700; background:#f1f5f9;">
+  document.getElementById("tfSyn").innerHTML = `<tr>
     <td>TOTAL</td><td>${arr.length} ${un}</td><td class="num">${fmt(data.length)}</td>
     <td class="num">${fmt(tqf)}</td><td class="num">${fmt(tqp)}</td>
-    <td class="num">${(tqp?tqf/tqp*100:0).toLocaleString("fr-FR",{maximumFractionDigits:2})} %</td></tr>`;
+    <td class="num">${pct(tqp?tqf/tqp*100:0)} %</td></tr>`;
   document.querySelectorAll("#tblSyn th[data-s]").forEach(th=>{
     th.querySelector(".arrow").textContent = th.dataset.s===synSort.key ? (synSort.dir<0?"▼":"▲") : "";
   });
+  renderCharts(arr);
+}
+function renderCharts(arr){
+  const top = (pairs, fmtName) => {
+    const max = Math.max(...pairs.map(p=>p[1]), 1);
+    return pairs.map(([name,n])=>`<div class="hbar">
+      <span class="name" title="${esc(name)}">${esc(fmtName?fmtName(name):name)}</span>
+      <span class="track"><span class="fill" style="width:${n/max*100}%"></span></span>
+      <span class="n">${fmt(n)}</span></div>`).join("") || `<div class="empty">—</div>`;
+  };
+  const motifs = new Map();
+  for(const d of data){ const k=(d.detail||"(non renseigné)").trim()||"(non renseigné)"; motifs.set(k,(motifs.get(k)||0)+1); }
+  document.getElementById("chartMotifs").innerHTML = top([...motifs.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10));
+  document.getElementById("chartRefs").innerHTML = top(arr.filter(s=>!s.ref.startsWith("(")).sort((a,b)=>b.taux-a.taux).slice(0,10).map(s=>[s.ref, Math.round(s.taux*100)/100]), r=>r);
 }
 window.voirGroupe = function(kind, val){
   if(kind==="ref"){
@@ -391,8 +514,11 @@ document.querySelectorAll("#tblSyn th[data-s]").forEach(th=>th.addEventListener(
 
 /* ---------- CSV ---------- */
 function exportCsv(){
-  const head=["Date","Fournisseur","Référence produit (OF)","N° lot","Quantité ferraillée","Quantité produite","Ratio %","Qui","Catégorie","État","Litige","Note de débit","Motif du ferraillage","Coût pièce"];
-  const lines=data.map(d=>[d.date?d.date.split("-").reverse().join("/"):"",d.fournisseur,d.ref,d.lot,d.qFerr,d.qProd,(d.qProd?(d.qFerr/d.qProd*100).toFixed(4):""),d.qui,d.categorie,d.etat,d.litige,d.noteDebit,d.detail,d.cout??""].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"));
+  const head=["Date","Fournisseur","Taux de rebut réf. %","Référence produit (OF)","N° lot","Quantité ferraillée","Quantité produite","Ratio %","Qui","Catégorie","État","Litige","Note de débit","Motif du ferraillage","Coût pièce"];
+  const etatTxt = c => ETATS[c] ? c+" - "+ETATS[c] : (c||"");
+  const trMap = tauxParRef();
+  const trOf = d => { const t=(trMap.get(d.ref)||{}).taux; return t==null?"":t.toFixed(2); };
+  const lines=data.map(d=>[d.date?d.date.split("-").reverse().join("/"):"",d.fournisseur,trOf(d),d.ref,d.lot,d.qFerr,d.qProd,(d.qProd?(d.qFerr/d.qProd*100).toFixed(4):""),d.qui,d.categorie,etatTxt(d.etat),d.litige,d.noteDebit,d.detail,d.cout??""].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"));
   const blob=new Blob(["\ufeff"+head.join(";")+"\n"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
   a.download="suivi_NC_ferraillage_"+new Date().toISOString().slice(0,10)+".csv"; a.click();
@@ -426,16 +552,17 @@ F("btnResetAll").addEventListener("click",()=>{
 
 /* ---------- NAV ---------- */
 function showTab(name){
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
 }
-document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 
 function renderAll(){ renderKpis(); renderReg(); renderSyn(); }
 
 /* ---------- INIT ---------- */
 load();
 F("fDate").value = new Date().toISOString().slice(0,10);
+document.getElementById("todayBadge").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long", day:"numeric", month:"long", year:"numeric"});
 refreshLists(); renderAll(); updateRatioPreview();
 </script>
 </body>
