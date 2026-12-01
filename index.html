@@ -207,6 +207,7 @@ footer{margin-top:34px; text-align:center; color:var(--muted); font-size:12px;}
           <thead><tr>
             <th data-s="date">Date <span class="arrow"></span></th>
             <th data-s="fournisseur">Fournisseur <span class="arrow"></span></th>
+            <th data-s="tauxRef" class="num" title="Taux de rebut de la référence produit (Σ ferraillée ÷ Σ produite sur tout l'historique)">Taux réf. <span class="arrow"></span></th>
             <th data-s="ref">Réf. OF <span class="arrow"></span></th>
             <th data-s="lot">N° lot <span class="arrow"></span></th>
             <th data-s="qFerr" class="num">Qté ferr. <span class="arrow"></span></th>
@@ -383,16 +384,35 @@ function filtered(){
     return true;
   });
 }
+function tauxParRef(){
+  const m = new Map();
+  for(const d of data){
+    if(!d.ref) continue;
+    if(!m.has(d.ref)) m.set(d.ref,{qFerr:0,qProd:0});
+    const s=m.get(d.ref); s.qFerr += +d.qFerr||0; s.qProd += +d.qProd||0;
+  }
+  for(const s of m.values()) s.taux = s.qProd ? s.qFerr/s.qProd*100 : 0;
+  return m;
+}
 function renderReg(){
+  const tauxRef = tauxParRef();
   const rows = filtered().sort((a,b)=>{
-    const k=regSort.key, va=a[k]??"", vb=b[k]??"";
+    const k=regSort.key;
+    if(k==="tauxRef"){
+      const va=(tauxRef.get(a.ref)||{}).taux??-1, vb=(tauxRef.get(b.ref)||{}).taux??-1;
+      return (va-vb)*regSort.dir;
+    }
+    const va=a[k]??"", vb=b[k]??"";
     const cmp = (typeof va==="number"&&typeof vb==="number") ? va-vb : String(va).localeCompare(String(vb),"fr");
     return cmp*regSort.dir;
   });
   document.getElementById("regCount").textContent = rows.length+" ligne"+(rows.length>1?"s":"");
-  document.getElementById("tbReg").innerHTML = rows.length ? rows.map(d=>`<tr>
+  document.getElementById("tbReg").innerHTML = rows.length ? rows.map(d=>{
+    const t=(tauxRef.get(d.ref)||{}).taux;
+    return `<tr>
     <td>${d.date?d.date.split("-").reverse().join("/"):""}</td>
     <td>${esc(d.fournisseur)}</td>
+    <td class="num" title="Taux de rebut de la référence ${esc(d.ref)}">${t==null?"<span class='muted'>—</span>":`<span class="taux ${tauxClass(t)}">${pct(t)} %</span><span class="bar ${tauxClass(t)}" style="width:${Math.max(3,t/25*60)}px"></span>`}</td>
     <td class="ref">${esc(d.ref)}</td>
     <td>${esc(d.lot)}</td>
     <td class="num">${fmt(d.qFerr)}</td>
@@ -403,7 +423,7 @@ function renderReg(){
     <td>${esc(d.noteDebit)}</td>
     <td class="detail">${esc(d.detail)}</td>
     <td><button class="btn small danger" onclick="delRow('${d.id}')">✕</button></td>
-  </tr>`).join("") : `<tr><td colspan="12"><div class="empty">Aucun défaut ne correspond aux filtres.</div></td></tr>`;
+  </tr>`;}).join("") : `<tr><td colspan="13"><div class="empty">Aucun défaut ne correspond aux filtres.</div></td></tr>`;
   document.querySelectorAll("#tblReg th[data-s]").forEach(th=>{
     th.querySelector(".arrow").textContent = th.dataset.s===regSort.key ? (regSort.dir<0?"▼":"▲") : "";
   });
@@ -494,9 +514,11 @@ document.querySelectorAll("#tblSyn th[data-s]").forEach(th=>th.addEventListener(
 
 /* ---------- CSV ---------- */
 function exportCsv(){
-  const head=["Date","Fournisseur","Référence produit (OF)","N° lot","Quantité ferraillée","Quantité produite","Ratio %","Qui","Catégorie","État","Litige","Note de débit","Motif du ferraillage","Coût pièce"];
+  const head=["Date","Fournisseur","Taux de rebut réf. %","Référence produit (OF)","N° lot","Quantité ferraillée","Quantité produite","Ratio %","Qui","Catégorie","État","Litige","Note de débit","Motif du ferraillage","Coût pièce"];
   const etatTxt = c => ETATS[c] ? c+" - "+ETATS[c] : (c||"");
-  const lines=data.map(d=>[d.date?d.date.split("-").reverse().join("/"):"",d.fournisseur,d.ref,d.lot,d.qFerr,d.qProd,(d.qProd?(d.qFerr/d.qProd*100).toFixed(4):""),d.qui,d.categorie,etatTxt(d.etat),d.litige,d.noteDebit,d.detail,d.cout??""].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"));
+  const trMap = tauxParRef();
+  const trOf = d => { const t=(trMap.get(d.ref)||{}).taux; return t==null?"":t.toFixed(2); };
+  const lines=data.map(d=>[d.date?d.date.split("-").reverse().join("/"):"",d.fournisseur,trOf(d),d.ref,d.lot,d.qFerr,d.qProd,(d.qProd?(d.qFerr/d.qProd*100).toFixed(4):""),d.qui,d.categorie,etatTxt(d.etat),d.litige,d.noteDebit,d.detail,d.cout??""].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"));
   const blob=new Blob(["\ufeff"+head.join(";")+"\n"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
   a.download="suivi_NC_ferraillage_"+new Date().toISOString().slice(0,10)+".csv"; a.click();
