@@ -105,6 +105,29 @@ tfoot td{padding:12px; font-weight:800; background:#f8fafc; border-top:2px solid
 .detail{white-space:normal; min-width:230px; color:#334155;}
 .muted{color:var(--muted);}
 
+/* ===== Top 10 ===== */
+.toprow{display:flex; align-items:center; gap:16px; padding:13px 16px; border:1px solid var(--line); border-radius:14px; margin-bottom:10px; background:#fff; transition:box-shadow .15s;}
+.toprow:hover{box-shadow:0 6px 18px -6px rgba(15,23,42,.18);}
+.toprow.podium{border-width:1.5px;}
+.toprow.p1{border-color:#fbbf24; background:linear-gradient(90deg,#fffbeb, #fff 40%);}
+.toprow.p2{border-color:#94a3b8; background:linear-gradient(90deg,#f8fafc, #fff 40%);}
+.toprow.p3{border-color:#f59e0b; background:linear-gradient(90deg,#fff7ed, #fff 40%);}
+.rank{flex:0 0 44px; width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; background:#f1f5f9; color:var(--muted);}
+.rank.r1{background:linear-gradient(135deg,#fbbf24,#d97706); color:#fff;}
+.rank.r2{background:linear-gradient(135deg,#cbd5e1,#64748b); color:#fff;}
+.rank.r3{background:linear-gradient(135deg,#fdba74,#c2410c); color:#fff;}
+.topinfo{flex:1; min-width:0;}
+.topref{font-weight:800; font-size:15.5px; color:var(--accent);}
+.topsub{font-size:12.5px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.topnums{text-align:right; flex:0 0 auto;}
+.topq{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;}
+.toptaux{font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:1px;}
+.toptaux .track{display:block; width:130px; height:7px; border-radius:4px; background:#f1f5f9; margin-top:5px; overflow:hidden;}
+.toptaux .fill{display:block; height:100%; border-radius:4px;}
+.fill.hi{background:linear-gradient(90deg,#fda4af,#e11d48);}
+.fill.mid{background:linear-gradient(90deg,#fcd34d,#d97706);}
+.fill.lo{background:linear-gradient(90deg,#6ee7b7,#059669);}
+
 /* ===== Charts ===== */
 .charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-top:18px;}
 .chart h3{font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:12px;}
@@ -154,6 +177,7 @@ footer{margin-top:34px; text-align:center; color:var(--muted); font-size:12px;}
     <button data-tab="saisie" class="active">➕ Saisie rapide</button>
     <button data-tab="registre">📋 Registre des défauts</button>
     <button data-tab="synthese">📊 Taux de rebut par OF</button>
+    <button data-tab="top10">🏆 Top 10 rebuts</button>
     <button data-tab="options">💾 Sauvegarde</button>
   </nav>
 
@@ -256,6 +280,18 @@ footer{margin-top:34px; text-align:center; color:var(--muted); font-size:12px;}
         <div class="chart"><h3>Top 10 des motifs</h3><div id="chartMotifs"></div></div>
         <div class="chart"><h3>Top 10 des références (taux le plus élevé)</h3><div id="chartRefs"></div></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ TOP 10 ============ -->
+  <section class="panel" id="panel-top10">
+    <div class="card">
+      <h2>🏆 Top 10 des références en rebut</h2>
+      <p class="lead">Les 10 références produit les plus critiques — cliquez sur une ligne pour voir tous ses défauts dans le registre.</p>
+      <div class="toolbar">
+        <div class="field"><label>Classer par</label><select id="topCrit"><option value="taux">Taux de rebut (%)</option><option value="qFerr">Quantité ferraillée</option><option value="nb">Nombre de défauts</option></select></div>
+      </div>
+      <div id="topList"></div>
     </div>
   </section>
 
@@ -512,6 +548,43 @@ document.querySelectorAll("#tblSyn th[data-s]").forEach(th=>th.addEventListener(
   renderSyn();
 }));
 
+/* ---------- TOP 10 ---------- */
+function renderTop(){
+  if(!F("topList")) return;
+  const crit = F("topCrit") ? F("topCrit").value : "taux";
+  const m = new Map();
+  for(const d of data){
+    if(!d.ref) continue;
+    if(!m.has(d.ref)) m.set(d.ref,{ref:d.ref, fournisseurs:new Set(), nb:0, qFerr:0, qProd:0, motifs:new Map()});
+    const s=m.get(d.ref);
+    if(d.fournisseur) s.fournisseurs.add(d.fournisseur);
+    s.nb++; s.qFerr += +d.qFerr||0; s.qProd += +d.qProd||0;
+    if(d.detail) s.motifs.set(d.detail,(s.motifs.get(d.detail)||0)+1);
+  }
+  const arr=[...m.values()];
+  for(const s of arr) s.taux = s.qProd ? s.qFerr/s.qProd*100 : 0;
+  arr.sort((a,b)=> b[crit]-a[crit]);
+  const top = arr.slice(0,10);
+  const maxV = Math.max(...top.map(s=>s[crit]), 0.0001);
+  document.getElementById("topList").innerHTML = top.length ? top.map((s,i)=>{
+    const cls = tauxClass(s.taux);
+    const topMotif = [...s.motifs.entries()].sort((a,b)=>b[1]-a[1])[0];
+    const rank = i<3 ? `<div class="rank r${i+1}">${i+1}</div>` : `<div class="rank">${i+1}</div>`;
+    return `<div class="toprow clickable ${i<3?"podium p"+(i+1):""}" onclick="voirGroupe('ref','${esc(s.ref)}')">
+      ${rank}
+      <div class="topinfo">
+        <div class="topref">${esc(s.ref)}</div>
+        <div class="topsub">${esc([...s.fournisseurs].join(", ")||"—")} · ${s.nb} défaut${s.nb>1?"s":""} · Motif principal : <b>${esc(topMotif?topMotif[0]:"—")}</b>${topMotif?` (${topMotif[1]})`:""}</div>
+      </div>
+      <div class="topnums">
+        <div class="topq">${fmt(s.qFerr)} ferraillées / ${fmt(s.qProd)} produites</div>
+        <div class="toptaux ${cls}">${pct(s.taux)} %<span class="track"><span class="fill ${cls}" style="width:${s[crit]/maxV*100}%"></span></span></div>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">Aucune donnée.</div>`;
+}
+F("topCrit") && F("topCrit").addEventListener("change", renderTop);
+
 /* ---------- CSV ---------- */
 function exportCsv(){
   const head=["Date","Fournisseur","Taux de rebut réf. %","Référence produit (OF)","N° lot","Quantité ferraillée","Quantité produite","Ratio %","Qui","Catégorie","État","Litige","Note de débit","Motif du ferraillage","Coût pièce"];
@@ -557,7 +630,7 @@ function showTab(name){
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 
-function renderAll(){ renderKpis(); renderReg(); renderSyn(); }
+function renderAll(){ renderKpis(); renderReg(); renderSyn(); renderTop(); }
 
 /* ---------- INIT ---------- */
 load();
