@@ -1,10 +1,10 @@
 # Suivi NC – Ferraillage
 
-Application web d'un seul fichier (`index.html`) pour suivre les non-conformités de l'atelier, inspirée du fichier Excel « Ferraillage 2026 ».
+Application web d'un seul fichier (`suivi-nc-ferraillage.html`) pour suivre les non-conformités de l'atelier, inspirée du fichier Excel « Ferraillage 2026 ».
 
 ## Démarrage
 
-Double-cliquez sur `index.html` — il s'ouvre dans n'importe quel navigateur (Chrome, Edge, Firefox), même sans internet. Aucune installation.
+Double-cliquez sur `suivi-nc-ferraillage.html` — il s'ouvre dans n'importe quel navigateur (Chrome, Edge, Firefox), même sans internet. Aucune installation.
 
 Les 640 défauts de 2026 sont déjà chargés.
 
