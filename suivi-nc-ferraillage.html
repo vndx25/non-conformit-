@@ -246,6 +246,8 @@ details.help p{margin-top:7px; line-height:1.6;}
             <div class="field"><label>Date <span class="req">*</span></label><input type="date" id="fDate" required></div>
             <div class="field"><label>Fournisseur</label><input list="dlFourn" id="fFourn" placeholder="F1003700…"><datalist id="dlFourn"></datalist></div>
             <div class="field"><label>Référence produit (OF) <span class="req">*</span></label><input list="dlRef" id="fRef" placeholder="04880493A…" required><datalist id="dlRef"></datalist></div>
+            <div class="field"><label>N° OF</label><input id="fNof" placeholder="0001…"></div>
+            <div class="field"><label>Machine</label><input id="fMachine" placeholder="R3…"></div>
             <div class="field"><label>N° de lot (OF)</label><input id="fLot" placeholder="8562…"></div>
             <div class="field"><label>Quantité ferraillée <span class="req">*</span></label><input type="number" id="fQFerr" min="0" step="1" required></div>
             <div class="field"><label>Quantité produite <span class="req">*</span></label><input type="number" id="fQProd" min="0" step="1" required></div>
@@ -287,6 +289,8 @@ details.help p{margin-top:7px; line-height:1.6;}
           <div class="field"><label>Date</label><input type="date" id="pfDate"></div>
           <div class="field"><label>Fournisseur</label><input list="dlFourn" id="pfFourn" placeholder="F1003700…"></div>
           <div class="field"><label>Référence produit (OF) <span class="req">*</span></label><input list="dlRef" id="pfRef" placeholder="04880493A…" required></div>
+          <div class="field"><label>N° OF</label><input id="pfNof" placeholder="0001…"></div>
+          <div class="field"><label>Machine</label><input id="pfMachine" placeholder="R3…"></div>
           <div class="field"><label>N° de lot</label><input id="pfLot" placeholder="8562…"></div>
           <div class="field"><label>Quantité ferraillée</label><input type="number" id="pfQFerr" min="0" step="1"></div>
           <div class="field"><label>Quantité produite</label><input type="number" id="pfQProd" min="0" step="1"></div>
@@ -328,6 +332,8 @@ details.help p{margin-top:7px; line-height:1.6;}
               <th data-s="fournisseur">Fournisseur <span class="arrow"></span></th>
               <th data-s="tauxRef" class="num" title="Taux de rebut de la référence produit (Σ ferraillée ÷ Σ produite sur tout l'historique)">Taux réf. <span class="arrow"></span></th>
               <th data-s="ref">Réf. OF <span class="arrow"></span></th>
+              <th data-s="nof">N° OF <span class="arrow"></span></th>
+              <th data-s="machine">Machine <span class="arrow"></span></th>
               <th data-s="lot">N° lot <span class="arrow"></span></th>
               <th data-s="qFerr" class="num">Qté ferr. <span class="arrow"></span></th>
               <th data-s="qProd" class="num">Qté prod. <span class="arrow"></span></th>
@@ -512,6 +518,8 @@ F("formSaisie").addEventListener("submit", e=>{
     date: F("fDate").value || new Date().toISOString().slice(0,10),
     fournisseur: F("fFourn").value.trim(),
     ref: F("fRef").value.trim(),
+    nof: F("fNof").value.trim(),
+    machine: F("fMachine").value.trim(),
     lot: F("fLot").value.trim(),
     qFerr: +F("fQFerr").value||0,
     qProd: +F("fQProd").value||0,
@@ -524,7 +532,7 @@ F("formSaisie").addEventListener("submit", e=>{
     cout: F("fCout").value ? +F("fCout").value : null
   };
   data.push(rec); save(); refreshLists(); renderAll();
-  F("fRef").value=""; F("fLot").value=""; F("fQFerr").value=""; F("fQProd").value="";
+  F("fRef").value=""; F("fNof").value=""; F("fMachine").value=""; F("fLot").value=""; F("fQFerr").value=""; F("fQProd").value="";
   F("fDet").value=""; F("fCout").value=""; F("fLit").value=""; updateRatioPreview();
   F("fRef").focus();
   toast("✔ Défault enregistré : "+rec.ref);
@@ -550,7 +558,7 @@ function filtered(){
     if(c && d.categorie!==c) return false;
     if(from && d.date<from) return false;
     if(to && d.date>to) return false;
-    if(q && ![d.ref,d.lot,d.detail,d.fournisseur,d.qui].join(" ").toLowerCase().includes(q)) return false;
+    if(q && ![d.ref,d.nof,d.machine,d.lot,d.detail,d.fournisseur,d.qui].join(" ").toLowerCase().includes(q)) return false;
     return true;
   });
 }
@@ -574,6 +582,8 @@ function renderReg(){
     <td>${esc(d.fournisseur)}</td>
     <td class="num" title="Taux de rebut de la référence ${esc(d.ref)}">${t==null?"<span class='muted'>—</span>":`<span class="taux ${tauxClass(t)}">${pct(t)} %</span><span class="bar ${tauxClass(t)}" style="width:${Math.max(3,t/25*60)}px"></span>`}</td>
     <td class="ref">${esc(d.ref)}</td>
+    <td class="num">${esc(d.nof)}</td>
+    <td>${esc(d.machine)}</td>
     <td>${esc(d.lot)}</td>
     <td class="num">${fmt(d.qFerr)}</td>
     <td class="num">${fmt(d.qProd)}</td>
@@ -583,7 +593,7 @@ function renderReg(){
     <td>${esc(d.noteDebit)}</td>
     <td class="detail">${esc(d.detail)}</td>
     <td class="rowact">${d.photo?`<button class="btn small ghost" onclick="viewPhoto('${d.id}')" title="Voir la photo de la fiche">📷</button>`:""}<button class="btn small danger" onclick="delRow('${d.id}')">✕</button></td>
-  </tr>`;}).join("") : `<tr><td colspan="13"><div class="empty">Aucun défaut ne correspond aux filtres.</div></td></tr>`;
+  </tr>`;}).join("") : `<tr><td colspan="15"><div class="empty">Aucun défaut ne correspond aux filtres.</div></td></tr>`;
   document.querySelectorAll("#tblReg th[data-s]").forEach(th=>{
     th.querySelector(".arrow").textContent = th.dataset.s===regSort.key ? (regSort.dir<0?"▼":"▲") : "";
   });
@@ -675,28 +685,65 @@ function parseFormNC(text){
   const low = up.toLowerCase();
   const out = {};
   const mF = up.match(/\bF\d{7}\b/); if(mF) out.fournisseur = mF[0];
-  const mRef = up.match(/\b\d{7,8}[A-Z]\b/) || up.match(/\bF\d{2}-\d{2}-\d{3}\b/); if(mRef) out.ref = mRef[0];
-  const mL = up.match(/\bLOTE?\b[\s:.]*([0-9A-Z][0-9A-Z\-]{2,11})/); if(mL && !out.ref) out.lot = mL[1]; else if(mL && mL[1]!==out.ref) out.lot = mL[1];
+  // Référence : label imprimé ("Reference*:04880446") sinon générique
+  const mRefL = up.match(/R[ÉE]F[ÉE]?R[ÉE]?NC[ÉE]\*?\s*[:.]?\s*([0-9][0-9A-Z\-]{4,12})/);
+  const mRef = mRefL ? [mRefL[1]] : (up.match(/\b\d{7,8}[A-Z]\b/) || up.match(/\bF\d{2}-\d{2}-\d{3}\b/));
+  if(mRef) out.ref = mRef[0];
+  // N° OF ("NOF:0004")
+  const mNof = up.match(/N\s*°?\s*O\.?\s*F\*?\s*[:.]?\s*(\d{1,6})/); if(mNof) out.nof = mNof[1];
+  // Machine ("Machine:" → "R3")
+  const mMac = up.match(/MACHINE\s*[:.]?\s*(?!DATE|QUANTIT|FABRIQ|TRAITEMENT|VALID|OP[ÉE]RAT)([A-Z0-9][A-Z0-9\-\.]{0,9})/); if(mMac) out.machine = mMac[1];
+  const mL = up.match(/\bLOTE?\b[\s:.]*([0-9A-Z][0-9A-Z\-]{2,11})/); if(mL && mL[1]!==out.ref) out.lot = mL[1];
   let dm = text.match(/\b(\d{1,2})[\/\.\- ](\d{1,2})[\/\.\- ](\d{2,4})\b/);
   if(dm && +dm[1]<=31 && +dm[2]<=12){
     const y = dm[3].length===2 ? "20"+dm[3] : dm[3];
     out.date = y+"-"+dm[2].padStart(2,"0")+"-"+dm[1].padStart(2,"0");
   }
+  if(!out.date){
+    const mD = up.match(/DATE\*?\s*[:.]?\s*(\d{6})(?!\d)/);
+    if(mD){
+      const s=mD[1], a=+s.slice(0,2), b=+s.slice(2,4), y=+"20"+s.slice(4,6);
+      if(y>=2020 && y<=2035){
+        if(b>=1 && b<=12 && a>=1 && a<=31) out.date = y+"-"+String(b).padStart(2,"0")+"-"+String(a).padStart(2,"0");
+        else if(a>=1 && a<=12 && b>=1 && b<=31) out.date = y+"-"+String(a).padStart(2,"0")+"-"+String(b).padStart(2,"0");
+      }
+    }
+  }
+  const mQof = up.match(/QUANTIT[ÉE]\s*O\.?\s*F\*?\s*[:.]?\s*(\d+)/); if(mQof) out.qProd = +mQof[1];
   for(const line of text.split(/[\n•]+/)){
     const l = " "+line.toLowerCase()+" ";
     const nums = (line.match(/\d[\d ]{0,9}/g)||[]).map(x=>parseInt(x.replace(/ /g,""),10)).filter(n=>!isNaN(n));
-    if(/ferrai/.test(l) && nums.length && out.qFerr===undefined) out.qFerr = nums[0];
-    else if(/produit/.test(l) && nums.length && out.qProd===undefined) out.qProd = nums[0];
+    if(/ferrai|rebut/.test(l) && nums.length && out.qFerr===undefined) out.qFerr = nums[0];
+    else if(/produit|fabriq/.test(l) && nums.length && out.qProd===undefined) out.qProd = nums[0];
   }
-  const words = new Set(low.split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>3));
-  let best=null, bs=0;
-  for(const mo of knownMotifs()){
-    const mw = mo.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>3);
-    if(!mw.length) continue;
-    const sc = mw.filter(w=>words.has(w)).reduce((s,w)=>s+w.length,0);
-    if(sc>bs){ bs=sc; best=mo; }
+  // Défaut manuscrit : texte après "Defaut:", arrêt aux intitulés suivants
+  const mDef = up.match(/D[ÉE]FAUT\*?\s*[:.]?\s*(?!(?:DATE|FABRIQU|QUANTIT|MACHINE|TRAITEMENT|NON.?CONFORM|VALIDAT|D[ÉE]CISION|OP[ÉE]RATION)(?:\s|:|$))(.{0,60}?)(?=\s+(?:DATE|FABRIQU|QUANTIT|MACHINE|TRAITEMENT|NON.?CONFORM|VALIDAT|D[ÉE]CISION|OP[ÉE]RATION|T\s*=|$))/);
+  if(mDef){
+    let raw = mDef[1].trim().replace(/[.,;:\-]+$/,"").toLowerCase();
+    if(raw) raw = raw[0].toUpperCase()+raw.slice(1);
+    if(raw && raw.length>1){
+      const w2 = new Set((" "+raw.toLowerCase()+" ").split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>3));
+      let b2=null, s2=0;
+      for(const mo of knownMotifs()){
+        const mw = mo.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>3);
+        const sc = mw.filter(w=>w2.has(w)).reduce((s,w)=>s+w.length,0);
+        if(sc>s2){ s2=sc; b2=mo; }
+      }
+      out.detail = (b2 && s2>0) ? b2 : raw;
+    }
   }
-  if(best && bs>0) out.detail = best;
+  if(!out.detail){
+    const STOP = new Set(["interne","composant","externe","conformite","conformité","fiche","traitement","fabrique","machine","quantite","quantité","validation","decision","décision","operation","opération","gestion","retouche","derogation","dérogeation","tri","rebut"]);
+    const words = new Set(low.split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>3 && !STOP.has(w)));
+    let best=null, bs=0;
+    for(const mo of knownMotifs()){
+      const mw = mo.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>3);
+      if(!mw.length) continue;
+      const sc = mw.filter(w=>words.has(w)).reduce((s,w)=>s+w.length,0);
+      if(sc>bs){ bs=sc; best=mo; }
+    }
+    if(best && bs>0) out.detail = best;
+  }
   out.categorie = /\brpc\b/.test(low) ? "RPC" : (/\bcm\b/.test(low) ? "CM" : "NC");
   if(/retour\s*fourn|\brf\b/.test(low)) out.etat = "RF"; else out.etat = "F";
   out.noteDebit = /d[ée]bit/.test(low) && /oui/.test(low) ? "OUI" : "NON";
@@ -706,7 +753,7 @@ function parseFormNC(text){
 window.parseFormNC = parseFormNC;
 
 function applyParsed(p){
-  const map = {date:"pfDate", fournisseur:"pfFourn", ref:"pfRef", lot:"pfLot", qFerr:"pfQFerr", qProd:"pfQProd", categorie:"pfCat", etat:"pfEtat", noteDebit:"pfNdd", litige:"pfLit", detail:"pfDet"};
+  const map = {date:"pfDate", fournisseur:"pfFourn", ref:"pfRef", nof:"pfNof", machine:"pfMachine", lot:"pfLot", qFerr:"pfQFerr", qProd:"pfQProd", categorie:"pfCat", etat:"pfEtat", noteDebit:"pfNdd", litige:"pfLit", detail:"pfDet"};
   for(const [k,id] of Object.entries(map)){
     if(p[k]===undefined || p[k]==="" || p[k]===null) continue;
     const el = F(id);
@@ -725,6 +772,8 @@ async function savePhotoFiche(thenShare){
     date: F("pfDate").value || new Date().toISOString().slice(0,10),
     fournisseur: F("pfFourn").value.trim(),
     ref: ref,
+    nof: F("pfNof").value.trim(),
+    machine: F("pfMachine").value.trim(),
     lot: F("pfLot").value.trim(),
     qFerr: +F("pfQFerr").value||0,
     qProd: +F("pfQProd").value||0,
@@ -741,7 +790,7 @@ async function savePhotoFiche(thenShare){
   data.push(rec); save(); refreshLists(); renderAll();
   lastSaved = {rec: rec, photo: photoData};
   photoData = null; F("pfPrevWrap").style.display="none";
-  ["pfDate","pfFourn","pfRef","pfLot","pfQFerr","pfQProd","pfDet","pfQui"].forEach(x=>F(x).value="");
+  ["pfDate","pfFourn","pfRef","pfNof","pfMachine","pfLot","pfQFerr","pfQProd","pfDet","pfQui"].forEach(x=>F(x).value="");
   F("pfLit").value=""; F("pfNdd").value="NON";
   F("pfDate").value = new Date().toISOString().slice(0,10);
   F("pfStatus").textContent = "Fiche enregistrée ✓ — vous pouvez photographier la suivante.";
@@ -779,7 +828,7 @@ async function importFicheFile(file){
       const rec = {
         id: Date.now()+""+Math.floor(Math.random()*1e4),
         date: o.date || new Date().toISOString().slice(0,10),
-        fournisseur: o.fournisseur||"", ref: o.ref, lot: o.lot||"",
+        fournisseur: o.fournisseur||"", ref: o.ref, nof: o.nof||"", machine: o.machine||"", lot: o.lot||"",
         qFerr: +o.qFerr||0, qProd: +o.qProd||0,
         qui: o.qui||"", categorie: o.categorie||"NC", etat: o.etat||"F",
         litige: o.litige||"", noteDebit: o.noteDebit||"NON", detail: o.detail||"",
@@ -923,6 +972,8 @@ function renderLitiges(){
     <td>${d.date?d.date.split("-").reverse().join("/"):""}</td>
     <td>${esc(d.fournisseur)}</td>
     <td class="ref">${esc(d.ref)}</td>
+    <td class="num">${esc(d.nof)}</td>
+    <td>${esc(d.machine)}</td>
     <td>${esc(d.lot)}</td>
     <td class="num">${fmt(d.qFerr)}</td>
     <td class="num">${fmt(d.qProd)}</td>
@@ -935,11 +986,11 @@ function renderLitiges(){
 
 /* ---------- EXPORTS ---------- */
 function exportCsv(){
-  const head=["Date","Fournisseur","Taux de rebut réf. %","Référence produit (OF)","N° lot","Quantité ferraillée","Quantité produite","Ratio %","Qui","Catégorie","État","Litige","Note de débit","Motif du ferraillage","Coût pièce"];
+  const head=["Date","Fournisseur","Taux de rebut réf. %","Référence produit (OF)","N° OF","Machine","N° lot","Quantité ferraillée","Quantité produite","Ratio %","Qui","Catégorie","État","Litige","Note de débit","Motif du ferraillage","Coût pièce"];
   const etatTxt = c => ETATS[c] ? c+" - "+ETATS[c] : (c||"");
   const trMap = tauxParRef();
   const trOf = d => { const t=(trMap.get(d.ref)||{}).taux; return t==null?"":t.toFixed(2); };
-  const lines=data.map(d=>[d.date?d.date.split("-").reverse().join("/"):"",d.fournisseur,trOf(d),d.ref,d.lot,d.qFerr,d.qProd,(d.qProd?(d.qFerr/d.qProd*100).toFixed(4):""),d.qui,d.categorie,etatTxt(d.etat),d.litige,d.noteDebit,d.detail,d.cout??""].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"));
+  const lines=data.map(d=>[d.date?d.date.split("-").reverse().join("/"):"",d.fournisseur,trOf(d),d.ref,d.nof??"",d.machine??"",d.lot,d.qFerr,d.qProd,(d.qProd?(d.qFerr/d.qProd*100).toFixed(4):""),d.qui,d.categorie,etatTxt(d.etat),d.litige,d.noteDebit,d.detail,d.cout??""].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"));
   const blob=new Blob(["\ufeff"+head.join(";")+"\n"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
   a.download="suivi_NC_ferraillage_"+new Date().toISOString().slice(0,10)+".csv"; a.click();
