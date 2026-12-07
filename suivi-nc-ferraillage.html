@@ -159,6 +159,11 @@ tfoot td{padding:11px; font-weight:800; background:var(--card2); border-top:1px 
 .lightbox.open{display:flex;}
 .lightbox img{max-width:94%; max-height:94%; border-radius:10px; border:1px solid var(--border2);}
 
+#cropStage{position:relative; display:inline-block; max-width:100%; touch-action:none; cursor:crosshair; user-select:none;}
+#cropStage img{display:block; max-height:420px; max-width:100%; pointer-events:none;}
+#cropRect{position:absolute; border:2px dashed var(--green); background:rgba(62,207,142,.12); display:none; pointer-events:none;}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+
 /* ===== Legend / help ===== */
 .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:10px 2px 0;}
 .legend b{color:var(--ink);}
@@ -277,10 +282,15 @@ details.help p{margin-top:7px; line-height:1.6;}
         <div class="photozone">
           <button class="bigbtn" type="button" onclick="F('pfFile').click()">📷 Photographier la fiche</button>
           <div id="pfPrevWrap" style="display:none; margin-top:16px;">
-            <img id="pfPrev" class="photoprev" alt="Fiche photographiée">
-            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <div id="cropStage" title="Tracez un cadre autour de la zone à lire (ex. la référence)">
+              <img id="pfPrev" class="photoprev" alt="Fiche photographiée">
+              <div id="cropRect"></div>
+            </div>
+            <p class="muted" style="font-size:12px; margin:8px 0 0;">Astuce : tracez un cadre autour de la zone difficile (référence, date...) puis « Lire la sélection » pour une lecture beaucoup plus fiable.</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px;">
               <button class="btn small ghost" type="button" onclick="F('pfFile').click()">🔄 Reprendre la photo</button>
-              <button class="btn small" type="button" onclick="ocrFiche()">🔍 Lire la fiche (auto)</button>
+              <button class="btn small ghost" type="button" id="btnCropRead" onclick="ocrZone()" disabled>🔍 Lire la sélection</button>
+              <button class="btn small" type="button" onclick="ocrFiche()">📖 Lire toute la fiche</button>
             </div>
           </div>
           <div class="ocr-status" id="pfStatus">La lecture automatique fonctionne avec une connexion internet (première lecture un peu plus longue). Sans internet : remplissez manuellement, la photo sera quand même jointe à la ligne du tableau.</div>
@@ -645,7 +655,8 @@ async function handlePhotoFile(file){
   }
   F("pfPrev").src = photoData;
   F("pfPrevWrap").style.display = "block";
-  F("pfStatus").textContent = "Photo prête — cliquez sur « Lire la fiche (auto) » pour remplir le tableau automatiquement.";
+  cropReset();
+  F("pfStatus").textContent = "Photo prête — « Lire toute la fiche » ou tracez un cadre puis « Lire la sélection ».";
 }
 F("pfFile").addEventListener("change", e => handlePhotoFile(e.target.files[0]));
 
@@ -662,21 +673,139 @@ function loadTesseract(){
   return _tsLoading;
 }
 
-async function ocrFiche(){
-  if(!photoData){ toast("Prenez d'abord la photo de la fiche"); return; }
-  F("pfStatus").textContent = "Lecture de la fiche en cours… (10 à 30 s)";
+/* Prétraitement : agrandissement + niveaux de gris + contraste (améliore nettement l'OCR) */
+function preprocessImage(src){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const sc=Math.max(1, 1600/img.width);
+        const cv=document.createElement("canvas");
+        cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
+        const ctx=cv.getContext("2d");
+        ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
+        ctx.drawImage(img,0,0,cv.width,cv.height);
+        const id=ctx.getImageData(0,0,cv.width,cv.height), px=id.data;
+        let mn=255,mx=0;
+        for(let i=0;i<px.length;i+=4){
+          const g=(px[i]*0.299+px[i+1]*0.587+px[i+2]*0.114)|0;
+          px[i]=px[i+1]=px[i+2]=g;
+          if(g<mn)mn=g; if(g>mx)mx=g;
+        }
+        const rg=Math.max(1,mx-mn);
+        for(let i=0;i<px.length;i+=4) px[i]=px[i+1]=px[i+2]=Math.round((px[i]-mn)/rg*255);
+        ctx.putImageData(id,0,0);
+        res(cv.toDataURL("image/png"));
+      }catch(_){ res(src); }
+    };
+    img.onerror=()=>res(src);
+    img.src=src;
+  });
+}
+
+/* Correction de la référence contre les références déjà connues */
+function lev(a,b){
+  const m=a.length,n=b.length,dp=[];
+  for(let i=0;i<=m;i++)dp.push([i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++)dp[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+    dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return dp[m][n];
+}
+function correctRef(p){
+  if(!p.ref) return;
+  const refs=[...new Set(data.map(r=>r.ref).filter(Boolean))];
+  let best=null,bd=99;
+  for(const r of refs){ const d=lev(p.ref.toUpperCase(),r.toUpperCase()); if(d<bd){bd=d;best=r;} }
+  if(best && bd>0 && bd<=2) p.ref=best;
+}
+
+/* Recadrage : tracer un cadre sur la photo pour lire une zone précise */
+let cropSel=null;
+function cropReset(){
+  cropSel=null;
+  if(F("cropRect")) F("cropRect").style.display="none";
+  if(F("btnCropRead")) F("btnCropRead").disabled=true;
+}
+function setupCrop(){
+  const stage=F("cropStage"), rect=F("cropRect");
+  if(!stage || stage.dataset.cropInit) return;
+  stage.dataset.cropInit="1";
+  let sx=0, sy=0, drag=false;
+  const pt=e=>{
+    const r=stage.getBoundingClientRect();
+    if(!r.width || !r.height) return {x:0,y:0};
+    return { x:Math.min(Math.max((e.clientX-r.left)/r.width,0),1),
+             y:Math.min(Math.max((e.clientY-r.top)/r.height,0),1) };
+  };
+  const draw=()=>{
+    rect.style.left=(cropSel.x1*100)+"%"; rect.style.top=(cropSel.y1*100)+"%";
+    rect.style.width=((cropSel.x2-cropSel.x1)*100)+"%";
+    rect.style.height=((cropSel.y2-cropSel.y1)*100)+"%";
+  };
+  stage.addEventListener("pointerdown",e=>{
+    const p=pt(e); sx=p.x; sy=p.y; drag=true;
+    cropSel={x1:sx,y1:sy,x2:sx,y2:sy};
+    rect.style.display="block"; draw();
+    try{ stage.setPointerCapture(e.pointerId); }catch(_){}
+    e.preventDefault();
+  });
+  stage.addEventListener("pointermove",e=>{
+    if(!drag) return;
+    const p=pt(e);
+    cropSel={x1:Math.min(sx,p.x),y1:Math.min(sy,p.y),x2:Math.max(sx,p.x),y2:Math.max(sy,p.y)};
+    draw();
+  });
+  const end=()=>{
+    if(!drag) return; drag=false;
+    if(F("btnCropRead")) F("btnCropRead").disabled = !cropSel || (cropSel.x2-cropSel.x1)<0.03 || (cropSel.y2-cropSel.y1)<0.03;
+  };
+  stage.addEventListener("pointerup",end);
+  stage.addEventListener("pointercancel",end);
+}
+function cropToCanvas(){
+  return new Promise((res,rej)=>{
+    const img=F("pfPrev");
+    if(!cropSel || !img || !img.naturalWidth) return rej();
+    const cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(img.naturalWidth*(cropSel.x2-cropSel.x1)));
+    cv.height=Math.max(1,Math.round(img.naturalHeight*(cropSel.y2-cropSel.y1)));
+    cv.getContext("2d").drawImage(img,
+      Math.round(cropSel.x1*img.naturalWidth), Math.round(cropSel.y1*img.naturalHeight),
+      cv.width, cv.height, 0,0,cv.width,cv.height);
+    res(cv.toDataURL("image/png"));
+  });
+}
+
+/* Lecture OCR commune */
+async function runOcr(imgSrc, label){
+  F("pfStatus").textContent = "Lecture "+label+" en cours… (10 à 30 s)";
   try{
     await loadTesseract();
-    const res = await window.Tesseract.recognize(photoData, "eng");
+    const proc = await preprocessImage(imgSrc);
+    const res = await window.Tesseract.recognize(proc, "eng");
     const parsed = parseFormNC(res.data.text || "");
+    correctRef(parsed);
     applyParsed(parsed);
     const n = Object.keys(parsed).filter(k=>parsed[k]).length;
-    F("pfStatus").textContent = "Lecture terminée ✓ — "+n+" champ(s) rempli(s) automatiquement (bordure verte). Vérifiez, corrigez si besoin, puis enregistrez.";
-    toast("🔍 "+n+" champ(s) lu(s) sur la fiche");
+    F("pfStatus").textContent = "Lecture terminée ✓ — "+n+" champ(s) rempli(s) automatiquement (bordure verte). Vérifiez la référence, corrigez si besoin, puis enregistrez.";
+    toast("🔍 "+n+" champ(s) lu(s) — "+label);
   }catch(_){
     F("pfStatus").textContent = "Lecture automatique impossible (connexion internet requise). Remplissez manuellement — la photo sera jointe à la ligne du tableau.";
   }
 }
+async function ocrFiche(){
+  if(!photoData){ toast("Prenez d'abord la photo de la fiche"); return; }
+  await runOcr(photoData, "fiche entière");
+}
+async function ocrZone(){
+  if(!photoData){ toast("Prenez d'abord la photo de la fiche"); return; }
+  let zone=null;
+  try{ zone=await cropToCanvas(); }catch(_){}
+  if(!zone){ toast("Tracez d'abord un cadre sur la photo"); return; }
+  await runOcr(zone, "zone sélectionnée");
+}
+window.ocrZone = ocrZone;
 
 /* Analyse du texte OCR d'une fiche papier de NC */
 function parseFormNC(text){
@@ -789,7 +918,7 @@ async function savePhotoFiche(thenShare){
   if(photoData) await idbPut(rec.id, photoData);
   data.push(rec); save(); refreshLists(); renderAll();
   lastSaved = {rec: rec, photo: photoData};
-  photoData = null; F("pfPrevWrap").style.display="none";
+  photoData = null; F("pfPrevWrap").style.display="none"; cropReset();
   ["pfDate","pfFourn","pfRef","pfNof","pfMachine","pfLot","pfQFerr","pfQProd","pfDet","pfQui"].forEach(x=>F(x).value="");
   F("pfLit").value=""; F("pfNdd").value="NON";
   F("pfDate").value = new Date().toISOString().slice(0,10);
@@ -1034,6 +1163,7 @@ load();
 F("fDate").value = new Date().toISOString().slice(0,10);
 if(F("pfDate")) F("pfDate").value = new Date().toISOString().slice(0,10);
 F("todayBadge").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long", day:"numeric", month:"long", year:"numeric"});
+setupCrop();
 refreshLists(); renderAll(); updateRatioPreview();
 </script>
 </body>
